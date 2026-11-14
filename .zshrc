@@ -94,6 +94,15 @@ if [[ $OSTYPE == darwin* ]]; then
   alias hd='http --download'
 fi
 
+# --- sysupdate (Linux uniquement) ---
+if [[ $OSTYPE == linux* ]] && [[ -x /usr/local/sbin/sysupdate ]]; then
+  alias sysupdate='sudo /usr/local/sbin/sysupdate'      # menu interactif
+  alias maj='sudo /usr/local/sbin/sysupdate -u'         # mises à jour courantes
+  alias majyes='sudo /usr/local/sbin/sysupdate -u -y'     # sans question
+  alias majstat='sudo /usr/local/sbin/sysupdate -s'     # état du système
+  alias majup='sudo /usr/local/sbin/sysupdate -m'  # montée de version majeure
+fi
+
 # ---------------------
 # eza universal Dracula
 # ---------------------

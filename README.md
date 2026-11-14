@@ -13,7 +13,8 @@ Ce dépôt contient l'ensemble de mes fichiers de configuration (dotfiles) pour 
 ## ✨ Fonctionnalités
 
 - 🍎 **Compatible macOS** — Configuration complète avec Homebrew, Brewfile et préférences système
-- 🐧 **Compatible Linux** — Fonctionne sur Debian et Ubuntu (avec support Ghostty natif)
+- 🐧 **Compatible Linux** — Fonctionne sur Debian, Ubuntu et Fedora (avec support Ghostty)
+- 🔄 **sysupdate** — Script de mises à jour et de montées de version majeures pour Debian, Ubuntu et Fedora
 - 👻 **Ghostty** — Configuration terminal liée symboliquement sur macOS et Linux
 - 🐚 **Oh My Zsh** — Shell configuré avec syntax highlighting, autosuggestions et completions
 - ⚡ **vim-plug** — Gestionnaire de plugins Vim prêt à l'emploi
@@ -45,7 +46,9 @@ cd ~/dotfiles
 
 | Commande | Description |
 |---|---|
-| `make apt` | Paquets système Debian / Ubuntu : `grc`, `bat`, `zsh`, `htop`, `golang`, `curl`, `vim`, `tmux`, `gcc`, `g++`, `ranger` (+ `eza` s'il existe dans les dépôts, `ghostty` sous Ubuntu uniquement) |
+| `make apt` | Paquets système Debian / Ubuntu : `grc`, `bat`, `zsh`, `htop`, `golang`, `curl`, `vim`, `tmux`, `gcc`, `g++`, `ranger`, `fzf` (+ `eza` s'il existe dans les dépôts, `ghostty` sous Ubuntu uniquement) |
+| `make dnf` | Paquets système Fedora : mêmes outils (`vim-enhanced`, `gcc-c++`, `eza` inclus) + `ghostty` via un dépôt COPR non officiel |
+| `make sysupdate` | Installe le script `scripts/sysupdate.sh` dans `/usr/local/sbin/sysupdate` (Linux uniquement, ignoré sur macOS) |
 | `make brew` | Installe Homebrew (macOS) |
 | `make brew-install` | Installe les paquets du `Brewfile` (macOS) |
 | `make shell` | Installe Oh My Zsh |
@@ -82,10 +85,11 @@ make link           # après make shell, pour remettre le .zshrc du dépôt
 make prefs-mac      # optionnel
 ```
 
-## 🐧 Installation complète Linux (Debian / Ubuntu)
+## 🐧 Installation complète Linux
 
 ```bash
-make apt
+make apt            # Debian / Ubuntu — ou : make dnf sur Fedora
+make sysupdate
 make shell
 make zsh-plugins
 make vim
@@ -94,6 +98,38 @@ make link
 ```
 
 Ensuite : `:PlugInstall` dans vim, `prefix + I` dans tmux.
+
+---
+
+## 🔄 sysupdate
+
+Script de maintenance pour Debian, Ubuntu et Fedora, installé par `make sysupdate` dans `/usr/local/sbin/sysupdate`. Il doit être lancé avec `sudo`.
+
+| Commande | Description |
+|---|---|
+| `sudo sysupdate` | Menu interactif |
+| `sudo sysupdate -u` | Mises à jour courantes (APT ou DNF, Snap, Flatpak) |
+| `sudo sysupdate -u -y` | Mises à jour courantes sans question, utilisable en cron |
+| `sudo sysupdate -s` | État du système : paquets en attente, sécurité, noyau, espace disque, redémarrage requis |
+| `sudo sysupdate -m` | Montée de version majeure (indisponible en mode `-y`) |
+
+**Mises à jour courantes** — vérifie l'espace disque et l'état de dpkg, liste les paquets à mettre à jour (dont les mises à jour de sécurité), prévient si `full-upgrade` doit supprimer des paquets, nettoie les paquets orphelins, les anciennes révisions Snap et les runtimes Flatpak inutilisés, puis indique si un redémarrage est nécessaire. En mode `-y`, needrestart redémarre automatiquement les services concernés.
+
+**Montées de version majeures** — Ubuntu via `do-release-upgrade`, Debian par bascule des sources APT (dépôts tiers désactivés pendant l'opération, restauration en cas d'échec), Fedora via `dnf system-upgrade`. Le script exige d'avoir un snapshot ou une sauvegarde, sauvegarde `/etc` et la liste des paquets dans `/var/backups/sysupdate`, et déconseille de lancer l'opération en SSH hors `tmux` ou `screen`.
+
+Toute l'activité est journalisée dans `/var/log/sysupdate.log` (rotation mensuelle, 12 mois conservés).
+
+### Alias (`.zshrc`, Linux uniquement)
+
+Définis seulement si le script est installé :
+
+| Alias | Commande |
+|---|---|
+| `sysupdate` | `sudo sysupdate` (menu) |
+| `maj` | `sudo sysupdate -u` |
+| `majy` | `sudo sysupdate -u -y` |
+| `majstat` | `sudo sysupdate -s` |
+| `majversion` | `sudo sysupdate -m` |
 
 ---
 

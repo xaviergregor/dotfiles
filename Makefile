@@ -1,7 +1,8 @@
 DOTFILES := $(CURDIR)
 ZSH_CUSTOM := $(HOME)/.oh-my-zsh/custom
+UNAME_S := $(shell uname -s)
 
-.PHONY: apt dnf brew brew-install shell zsh-plugins vim tmux link prefs-mac
+.PHONY: apt dnf sysupdate brew brew-install shell zsh-plugins vim tmux link prefs-mac
 
 apt:
 	sudo apt update
@@ -12,6 +13,14 @@ apt:
 dnf:
 	sudo dnf install -y grc bat zsh htop golang curl vim-enhanced tmux gcc gcc-c++ ranger fzf eza
 	-sudo dnf copr enable -y scottames/ghostty && sudo dnf install -y ghostty   # dépôt COPR non officiel
+
+sysupdate:
+ifeq ($(UNAME_S),Linux)
+	sudo install -m 755 $(DOTFILES)/scripts/sysupdate.sh /usr/local/sbin/sysupdate
+	@echo "sysupdate installé dans /usr/local/sbin/sysupdate"
+else
+	@echo "sysupdate : ignoré (système $(UNAME_S), pas Linux)"
+endif
 
 brew:
 	command -v brew || bash -c "$$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
