@@ -61,7 +61,8 @@ run_logged() {
 
 apt_get() {
   if (( ASSUME_YES )); then
-    run_logged env DEBIAN_FRONTEND=noninteractive apt-get -y "${APT_BASE[@]}" \
+    # NEEDRESTART_MODE=a : needrestart redémarre lui-même les services concernés
+    run_logged env DEBIAN_FRONTEND=noninteractive NEEDRESTART_MODE=a apt-get -y "${APT_BASE[@]}" \
       -o Dpkg::Options::=--force-confdef -o Dpkg::Options::=--force-confold "$@"
   else
     run_logged apt-get -y "${APT_BASE[@]}" "$@"   # dpkg pose quand même les questions de conf
@@ -213,15 +214,34 @@ reboot_check() {
 }
 
 # ---------- mises à jour courantes ----------
+# Supprime les anciennes révisions snap désactivées (gardées par snapd après chaque refresh)
+snap_cleanup() {
+  local old
+  old=$(snap list --all 2>/dev/null | awk '/disabled/{print $1, $3}')
+  [[ -n $old ]] || return 0
+  info "Suppression de $(grep -c . <<<"$old") ancienne(s) révision(s) snap"
+  while read -r name rev; do
+    run_logged snap remove "$name" --revision="$rev" || warn "Échec : $name (révision $rev)"
+  done <<<"$old"
+  return 0
+}
+
 routine_update() {
   preflight "$MIN_FREE_ROUTINE"
   if is_apt; then apt_routine; else dnf_routine; fi
 
   if command -v snap >/dev/null && snap list >/dev/null 2>&1; then
-    ask "Rafraîchir les snaps" o && run_logged snap refresh
+    if ask "Rafraîchir les snaps" o; then
+      run_logged snap refresh
+      snap_cleanup
+    fi
   fi
   if command -v flatpak >/dev/null; then
-    ask "Mettre à jour les flatpaks" o && run_logged flatpak update -y
+    if ask "Mettre à jour les flatpaks" o; then
+      run_logged flatpak update -y
+      info "Nettoyage des runtimes Flatpak inutilisés"
+      run_logged flatpak uninstall --unused -y
+    fi
   fi
   reboot_check
 }
