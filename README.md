@@ -127,9 +127,9 @@ Définis seulement si le script est installé :
 |---|---|
 | `sysupdate` | `sudo sysupdate` (menu) |
 | `maj` | `sudo sysupdate -u` |
-| `majy` | `sudo sysupdate -u -y` |
+| `majyes` | `sudo sysupdate -u -y` |
 | `majstat` | `sudo sysupdate -s` |
-| `majversion` | `sudo sysupdate -m` |
+| `majup` | `sudo sysupdate -m` |
 
 ---
 
